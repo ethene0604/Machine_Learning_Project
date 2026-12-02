@@ -1,149 +1,117 @@
-from __future__ import annotations
-
-import hashlib
-import json
-from pathlib import Path
-from typing import Any
-
+"""Read original XLSX without rounding; freeze row IDs and CV folds."""
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
-
-from .config import (
-    ALL_COLUMNS,
-    FEATURE_COLUMNS,
-    RANDOM_STATE,
-    TARGET_COLUMN,
-    TEST_SIZE,
-    VALIDATION_FRACTION_OF_TEMP,
-)
+from sklearn.model_selection import StratifiedKFold, train_test_split
+from .config import ROOT, RAW, FEATURES, CLASSES, SEED, sha256, write_json, read_json, save_csv
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def audit_frame(frame):
+    if list(frame.columns) != FEATURES + ['Class']:
+        raise ValueError('Unexpected columns/order; require original XLSX spelling and 17 columns.')
+    if set(frame.Class) != set(CLASSES):
+        raise ValueError('Unexpected class labels.')
+    x = frame[FEATURES]
+    if not all(pd.api.types.is_numeric_dtype(x[c]) for c in FEATURES):
+        raise ValueError('All 16 inputs must be numeric.')
+    checks = {
+        'missing_cells': int(frame.isna().sum().sum()),
+        'nonfinite_inputs': int((~np.isfinite(x.to_numpy())).sum()),
+        'nonpositive_inputs': int((x <= 0).sum().sum()),
+        'major_below_minor': int((x.MajorAxisLength < x.MinorAxisLength).sum()),
+        'convex_below_area': int((x.ConvexArea < x.Area).sum()),
+        'invalid_eccentricity': int((~x.Eccentricity.between(0, 1)).sum()),
+        'invalid_extent': int(((x.Extent <= 0) | (x.Extent > 1)).sum()),
+        'invalid_solidity': int(((x.Solidity <= 0) | (x.Solidity > 1)).sum()),
+        'noninteger_area': int(((x.Area % 1 != 0) | (x.ConvexArea % 1 != 0)).sum()),
+    }
+    if any(checks.values()):
+        raise ValueError(f'Original data quality mismatch; investigate before splitting: {checks}')
+    return checks
 
 
-def load_dataset(path: Path) -> pd.DataFrame:
-    """Load and validate the locally prepared California Housing dataset."""
-    frame = pd.read_csv(path)
-    missing_columns = [column for column in ALL_COLUMNS if column not in frame.columns]
-    if missing_columns:
-        raise ValueError(f"Dataset is missing required columns: {missing_columns}")
-    if len(frame) != 20_640:
-        raise ValueError(f"Expected 20,640 rows, found {len(frame):,}.")
-
-    frame = frame[ALL_COLUMNS].copy()
-    if not all(pd.api.types.is_numeric_dtype(frame[column]) for column in ALL_COLUMNS):
-        raise TypeError("All expected California Housing columns must be numeric.")
+def read_raw(path=RAW):
+    book = pd.ExcelFile(path, engine='openpyxl')
+    if 'Dry_Beans_Dataset' not in book.sheet_names:
+        raise ValueError('Required worksheet Dry_Beans_Dataset not found.')
+    frame = pd.read_excel(book, sheet_name='Dry_Beans_Dataset')
+    audit_frame(frame)
+    # Excel row 1 is the header. IDs locate physical source rows, never features.
+    frame.insert(0, 'row_id', np.arange(2, len(frame) + 2))
     return frame
 
 
-def split_dataset(
-    frame: pd.DataFrame,
-) -> tuple[dict[str, pd.DataFrame], list[int], list[int], list[int]]:
-    """Create a reproducible 70/15/15 split while preserving original row ids."""
-    row_ids = np.arange(len(frame), dtype=int)
-    train_ids, temp_ids = train_test_split(
-        row_ids,
-        test_size=TEST_SIZE,
-        random_state=RANDOM_STATE,
-        shuffle=True,
+def prepare():
+    raw = read_raw()
+    audit = audit_frame(raw[FEATURES + ['Class']])
+    out = ROOT / 'data/processed'
+    out.mkdir(parents=True, exist_ok=True)
+    # Quarantine every member of a conflicting feature group, then stop for version review.
+    conflict = raw.groupby(FEATURES, dropna=False)['Class'].transform('nunique') > 1
+    save_csv(raw.loc[conflict], out / 'conflicting_labels.csv')
+    if conflict.any():
+        raise ValueError('Conflicting feature groups quarantined; source version requires review.')
+    duplicate = raw.duplicated(FEATURES + ['Class'], keep='first')
+    duplicate_log = raw.loc[duplicate, ['row_id', 'Class']].copy()
+    retained = raw.groupby(FEATURES + ['Class'], sort=False)['row_id'].transform('first')
+    duplicate_log['retained_row_id'] = retained[duplicate]
+    save_csv(duplicate_log, out / 'removed_duplicates.csv')
+    unique = raw.loc[~duplicate].copy()
+    expected = dict(zip(CLASSES, [1322, 522, 1630, 3546, 1860, 2027, 2636]))
+    if len(raw) != 13611 or unique.Class.value_counts().to_dict() != expected:
+        raise ValueError('Counts differ from the proposal; do not silently use a new dataset version.')
+    train_ids, test_ids = train_test_split(
+        unique.row_id.to_numpy(), test_size=.2, stratify=unique.Class, random_state=SEED,
     )
-    validation_ids, test_ids = train_test_split(
-        temp_ids,
-        test_size=VALIDATION_FRACTION_OF_TEMP,
-        random_state=RANDOM_STATE,
-        shuffle=True,
-    )
-
-    split_frames: dict[str, pd.DataFrame] = {}
-    for name, indices in (
-        ("train", train_ids),
-        ("validation", validation_ids),
-        ("test", test_ids),
-    ):
-        subset = frame.iloc[indices].copy()
-        subset.insert(0, "row_id", indices)
-        split_frames[name] = subset.reset_index(drop=True)
-    return split_frames, train_ids.tolist(), validation_ids.tolist(), test_ids.tolist()
-
-
-def save_splits(
-    split_frames: dict[str, pd.DataFrame],
-    train_ids: list[int],
-    validation_ids: list[int],
-    test_ids: list[int],
-    output_dir: Path,
-) -> dict[str, Any]:
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for name, split_frame in split_frames.items():
-        split_frame.to_csv(output_dir / f"{name}.csv", index=False, encoding="utf-8")
-
-    index_rows = [
-        *(("train", row_id) for row_id in train_ids),
-        *(("validation", row_id) for row_id in validation_ids),
-        *(("test", row_id) for row_id in test_ids),
-    ]
-    pd.DataFrame(index_rows, columns=["split", "row_id"]).to_csv(
-        output_dir / "split_indices.csv", index=False, encoding="utf-8"
-    )
-
-    config = {
-        "random_state": RANDOM_STATE,
-        "target_test_size": TEST_SIZE,
-        "validation_fraction_of_temp": VALIDATION_FRACTION_OF_TEMP,
-        "counts": {name: int(len(value)) for name, value in split_frames.items()},
-        "features": FEATURE_COLUMNS,
-        "target": TARGET_COLUMN,
-        "train_ids_sha256": hashlib.sha256(
-            json.dumps(train_ids, separators=(",", ":")).encode("utf-8")
-        ).hexdigest(),
-        "validation_ids_sha256": hashlib.sha256(
-            json.dumps(validation_ids, separators=(",", ":")).encode("utf-8")
-        ).hexdigest(),
-        "test_ids_sha256": hashlib.sha256(
-            json.dumps(test_ids, separators=(",", ":")).encode("utf-8")
-        ).hexdigest(),
-    }
-    (output_dir / "split_config.json").write_text(
-        json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    return config
+    split = unique[['row_id', 'Class']].copy()
+    split['split'] = np.where(split.row_id.isin(train_ids), 'train', 'test')
+    split['fold'] = -1
+    train = unique[unique.row_id.isin(train_ids)].sort_values('row_id')
+    for fold, (_, val) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(train, train.Class)):
+        split.loc[split.row_id.isin(train.iloc[val].row_id), 'fold'] = fold
+    split = split.sort_values('row_id').reset_index(drop=True)
+    target = out / 'split.csv'
+    # Never silently rewrite a frozen manifest with different row assignments.
+    if target.exists() and not pd.read_csv(target).equals(split):
+        raise ValueError('Existing split differs; preserve it and investigate environment/version.')
+    save_csv(split, target)
+    counts = pd.DataFrame({'Class': CLASSES})
+    for name, df in [('raw', raw), ('deduplicated', unique), ('train', train),
+                     ('test', unique[unique.row_id.isin(test_ids)])]:
+        counts[name] = counts.Class.map(df.Class.value_counts()).astype(int)
+    save_csv(counts, out / 'class_counts.csv')
+    save_csv(unique, out / 'unique.csv')
+    info = {'seed': SEED, 'row_id_definition': 'original Excel row number, header=1',
+            'raw_sha256': sha256(RAW), 'split_sha256': sha256(target), 'sheet': 'Dry_Beans_Dataset',
+            'n_raw': len(raw), 'n_unique': len(unique), 'n_removed': int(duplicate.sum()),
+            'n_train': len(train_ids), 'n_test': len(test_ids), 'conflicting_rows': int(conflict.sum()),
+            'features': FEATURES, 'classes': CLASSES, 'checks': audit}
+    write_json(out / 'audit.json', info)
+    # Fix F06 sample IDs before model predictions exist. One RNG used across classes.
+    test = unique[unique.row_id.isin(test_ids)]
+    rng = np.random.default_rng(SEED)
+    samples = []
+    for label in CLASSES:
+        pool = test.loc[test.Class == label, 'row_id'].sort_values().to_numpy()
+        for rid in sorted(rng.choice(pool, size=5, replace=False)):
+            samples.append({'position': len(samples) + 1, 'row_id': int(rid), 'y_true': label})
+    save_csv(pd.DataFrame(samples), out / 'display_samples.csv')
+    print(f'Prepared {len(raw)} -> {len(unique)}; train={len(train_ids)}, test={len(test_ids)}', flush=True)
 
 
-def build_data_profile(frame: pd.DataFrame) -> pd.DataFrame:
-    """Summarize data quality and distribution for the report."""
-    rows: list[dict[str, Any]] = []
-    for column in ALL_COLUMNS:
-        series = frame[column]
-        q1 = float(series.quantile(0.25))
-        q3 = float(series.quantile(0.75))
-        iqr = q3 - q1
-        lower = q1 - 1.5 * iqr
-        upper = q3 + 1.5 * iqr
-        rows.append(
-            {
-                "column": column,
-                "dtype": str(series.dtype),
-                "count": int(series.count()),
-                "missing": int(series.isna().sum()),
-                "unique": int(series.nunique()),
-                "mean": float(series.mean()),
-                "std": float(series.std()),
-                "min": float(series.min()),
-                "q1": q1,
-                "median": float(series.median()),
-                "q3": q3,
-                "max": float(series.max()),
-                "skewness": float(series.skew()),
-                "kurtosis": float(series.kurtosis()),
-                "iqr_lower_bound": lower,
-                "iqr_upper_bound": upper,
-                "iqr_outlier_count": int(((series < lower) | (series > upper)).sum()),
-            }
-        )
-    return pd.DataFrame(rows)
+def load_data():
+    info = read_json(ROOT / 'data/processed/audit.json')
+    if sha256(RAW) != info['raw_sha256'] or sha256(ROOT / 'data/processed/split.csv') != info['split_sha256']:
+        raise ValueError('Raw workbook or frozen split hash changed.')
+    # Re-read original measurements, avoiding CSV parse differences in model inputs.
+    raw = read_raw()
+    split = pd.read_csv(ROOT / 'data/processed/split.csv')
+    data = split.merge(raw, on=['row_id', 'Class'], validate='one_to_one').sort_values('row_id')
+    if len(data) != info['n_unique']:
+        raise ValueError('Split rows missing from raw workbook.')
+    return data
+
+
+def frozen_cv(train):
+    """Positional indices relative to train sorted by row_id; fold IDs are 0..4."""
+    for fold in range(5):
+        yield np.flatnonzero(train.fold.to_numpy() != fold), np.flatnonzero(train.fold.to_numpy() == fold)

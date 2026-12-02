@@ -1,0 +1,51 @@
+{
+  "seed": 42,
+  "row_id_definition": "original Excel row number, header=1",
+  "raw_sha256": "a9efa69741c6c5d95167c962a13da23a456f7e940402a5add12639790e01f714",
+  "split_sha256": "ca648dfb5b179079ecd94bff73ed020d7f40de18febbbf9948ec90fea73ce43c",
+  "sheet": "Dry_Beans_Dataset",
+  "n_raw": 13611,
+  "n_unique": 13543,
+  "n_removed": 68,
+  "n_train": 10834,
+  "n_test": 2709,
+  "conflicting_rows": 0,
+  "features": [
+    "Area",
+    "Perimeter",
+    "MajorAxisLength",
+    "MinorAxisLength",
+    "AspectRation",
+    "Eccentricity",
+    "ConvexArea",
+    "EquivDiameter",
+    "Extent",
+    "Solidity",
+    "roundness",
+    "Compactness",
+    "ShapeFactor1",
+    "ShapeFactor2",
+    "ShapeFactor3",
+    "ShapeFactor4"
+  ],
+  "classes": [
+    "BARBUNYA",
+    "BOMBAY",
+    "CALI",
+    "DERMASON",
+    "HOROZ",
+    "SEKER",
+    "SIRA"
+  ],
+  "checks": {
+    "missing_cells": 0,
+    "nonfinite_inputs": 0,
+    "nonpositive_inputs": 0,
+    "major_below_minor": 0,
+    "convex_below_area": 0,
+    "invalid_eccentricity": 0,
+    "invalid_extent": 0,
+    "invalid_solidity": 0,
+    "noninteger_area": 0
+  }
+}

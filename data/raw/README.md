@@ -1,12 +1,11 @@
-# Raw data source
+# 原始数据保留说明
 
-- Dataset: California Housing
-- Original URL: <https://ndownloader.figshare.com/files/5976036>
-- Original archive: `cal_housing.tgz`
-- Original SHA256: `aaa5c9a6afe2225cc2aed2723682ae403280c4a3695a2ddda4ffb5d8215ea681`
-- Prepared CSV: `../california_housing.csv`
+作者：Murat Koklu、Ilker Ali Ozkan。Dry Bean，UCI Machine Learning Repository，2020。数据DOI：https://doi.org/10.24432/C50S4B 。许可：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 
-The official archive was converted with
-`sklearn.datasets.fetch_california_housing`. Scikit-learn stores the cached
-prepared array as `cal_housing_py3.pkz`; the original archive is no longer
-needed after conversion.
+官方数据卡：https://archive.ics.uci.edu/dataset/602/dry+bean+dataset
+
+官方原ZIP：https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip
+
+读取文件：`DryBeanDataset/Dry_Bean_Dataset.xlsx`，仅`Dry_Beans_Dataset`工作表。下载日期：2026-12-02。ZIP和解压出的XLSX均保持原样；本工程不改写任何原单元格。原始文件哈希见`../../results/run_metadata.json`。
+
+派生处理：精确去重68行、生成行号/分层划分/折号；记录保存在`../processed/`。Citation_Request为原工作簿引用说明，不作样本读取。

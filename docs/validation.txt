@@ -1,0 +1,29 @@
+B交付验证记录
+日期：2026-12-02（Asia/Shanghai）
+run_id：b_e6407ff08f25
+
+实测运行：
+  C:\ProgramData\anaconda3\python.exe main.py all
+  结果：完成prepare、cv、freeze、evaluate、figures、report，退出码0。
+  当前已有Anaconda环境直接运行，未声称在全新虚拟环境或方案拟用1.5.2上验证。
+  实际Python 3.14.6、scikit-learn 1.9.0；精确依赖见requirements.txt。
+
+自动检查：
+  C:\ProgramData\anaconda3\python.exe -m unittest discover -s tests -v
+  8项通过；依赖文件合并后再次运行验证通过。
+  - 训练/测试行号及精确特征组无交集，五折完整且不重叠。
+  - 重复审计和预先固定35粒展示名单符合方案。
+  - 标准化只学习训练侧，row_id/Class变化不影响模型输入。
+  - 预测打乱顺序仍正确对齐，缺行/重复行/错真值被拒绝。
+  - 15组逐折宏F1可从全部OOF预测重建；消融差值可配对重建。
+  - 测试指标、支持数和混淆计数可从2709条完整预测重建。
+  - 原始/划分/代码/冻结记录一致。
+  - F04-F06使用临时接口测试数据成功生成，不使用、不输出任何C实验结果。
+
+图像检查：F01_class、F02_shape、F03_corr、F09_ablation均已查看，无标签裁切或重叠。
+四张正式PNG为300dpi，各有源CSV。
+
+交付边界：
+  C尚未提供已拟合模型，SVM/RF/调优SVM均未训练。
+  F04/F05/F06正式图及全五模型评估表尚不存在；接口和交接说明已交付。
+  F07/F08、E2、E4和最终报告分别仍由C、D负责。

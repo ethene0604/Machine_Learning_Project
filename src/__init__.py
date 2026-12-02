@@ -1,1 +1,1 @@
-"""California Housing regression experiment package."""
+"""Shared data, preprocessing and evaluation interfaces for the Dry Bean project."""

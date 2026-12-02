@@ -1,0 +1,47 @@
+{
+  "raw_sha256": "a9efa69741c6c5d95167c962a13da23a456f7e940402a5add12639790e01f714",
+  "split_sha256": "ca648dfb5b179079ecd94bff73ed020d7f40de18febbbf9948ec90fea73ce43c",
+  "features": [
+    "Area",
+    "Perimeter",
+    "MajorAxisLength",
+    "MinorAxisLength",
+    "AspectRation",
+    "Eccentricity",
+    "ConvexArea",
+    "EquivDiameter",
+    "Extent",
+    "Solidity",
+    "roundness",
+    "Compactness",
+    "ShapeFactor1",
+    "ShapeFactor2",
+    "ShapeFactor3",
+    "ShapeFactor4"
+  ],
+  "classes": [
+    "BARBUNYA",
+    "BOMBAY",
+    "CALI",
+    "DERMASON",
+    "HOROZ",
+    "SEKER",
+    "SIRA"
+  ],
+  "sklearn_version": "1.9.0",
+  "test_used_for_selection": false,
+  "models": {
+    "svm": {
+      "file": "svm.joblib",
+      "sha256": "REPLACE_WITH_ACTUAL_SHA256"
+    },
+    "rf": {
+      "file": "rf.joblib",
+      "sha256": "REPLACE_WITH_ACTUAL_SHA256"
+    },
+    "svm_tuned": {
+      "file": "svm_tuned.joblib",
+      "sha256": "REPLACE_WITH_ACTUAL_SHA256"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+B 同学实验实测记录
+====================================
+run_id: b_e6407ff08f25
+所有数值由运行结果生成；独立测试仅评价预先冻结的 Dummy/LR。
+数据：原表13611行，移除68条完全重复记录，保留13543行；训练10834，测试2709。
+row_id 为 Excel 原始行号，表头为第1行；fold=0..4是训练侧验证折，测试fold=-1。
+缩放在每折训练侧拟合；不删除异常值、不做类别加权；所有模型复用同一划分。
+
+数据来源：Murat Koklu、Ilker Ali Ozkan，UCI Dry Bean，2020。
+DOI: https://doi.org/10.24432/C50S4B
+许可 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+本项目改动：精确去重、分层划分、训练侧统计与建模；原始XLSX保留不改。
+
+1. 类别计数
+   Class  raw  deduplicated  train  test
+BARBUNYA 1322          1322   1057   265
+  BOMBAY  522           522    418   104
+    CALI 1630          1630   1304   326
+DERMASON 3546          3546   2837   709
+   HOROZ 1928          1860   1488   372
+   SEKER 2027          2027   1621   406
+    SIRA 2636          2636   2109   527
+
+2. 五折交叉验证
+        run_id model_id  train_macro_f1_mean  train_macro_f1_std  validation_macro_f1_mean  validation_macro_f1_std  fit_seconds_mean  fit_seconds_std
+b_e6407ff08f25    dummy             0.059291            0.000011                  0.059291                 0.000042          0.007367         0.001069
+b_e6407ff08f25       lr             0.937825            0.002057                  0.936924                 0.005108          0.178212         0.053115
+b_e6407ff08f25    lr_13             0.936530            0.001229                  0.935793                 0.004314          0.186904         0.015801
+std 为 pandas 样本标准差（ddof=1），不是独立测试置信区间。
+
+3. 独立测试总体指标
+                  run_id  n_test  fit_seconds  predict_seconds  accuracy  macro_precision  macro_recall  macro_f1  micro_f1
+model_id                                                                                                                   
+dummy     b_e6407ff08f25    2709     0.012799         0.003244  0.261720         0.037389      0.142857  0.059266  0.261720
+lr        b_e6407ff08f25    2709     0.259332         0.005433  0.919158         0.930725      0.930049  0.930237  0.919158
+
+4. 逐类指标
+        run_id model_id    Class  precision   recall       f1  support  tp   fp  fn
+b_e6407ff08f25    dummy BARBUNYA   0.000000 0.000000 0.000000      265   0    0 265
+b_e6407ff08f25    dummy   BOMBAY   0.000000 0.000000 0.000000      104   0    0 104
+b_e6407ff08f25    dummy     CALI   0.000000 0.000000 0.000000      326   0    0 326
+b_e6407ff08f25    dummy DERMASON   0.261720 1.000000 0.414862      709 709 2000   0
+b_e6407ff08f25    dummy    HOROZ   0.000000 0.000000 0.000000      372   0    0 372
+b_e6407ff08f25    dummy    SEKER   0.000000 0.000000 0.000000      406   0    0 406
+b_e6407ff08f25    dummy     SIRA   0.000000 0.000000 0.000000      527   0    0 527
+b_e6407ff08f25       lr BARBUNYA   0.925490 0.890566 0.907692      265 236   19  29
+b_e6407ff08f25       lr   BOMBAY   1.000000 1.000000 1.000000      104 104    0   0
+b_e6407ff08f25       lr     CALI   0.910979 0.941718 0.926094      326 307   30  19
+b_e6407ff08f25       lr DERMASON   0.926513 0.906911 0.916607      709 643   51  66
+b_e6407ff08f25       lr    HOROZ   0.964286 0.943548 0.953804      372 351   13  21
+b_e6407ff08f25       lr    SEKER   0.929612 0.943350 0.936430      406 383   29  23
+b_e6407ff08f25       lr     SIRA   0.858195 0.884250 0.871028      527 466   77  61
+
+5. E5 派生特征消融
+        run_id  fold  validation_macro_f1_16  validation_macro_f1_13  delta_13_minus_16
+b_e6407ff08f25     0                0.930251                0.931220           0.000969
+b_e6407ff08f25     1                0.940264                0.941287           0.001023
+b_e6407ff08f25     2                0.934748                0.931617          -0.003130
+b_e6407ff08f25     3                0.935888                0.937982           0.002094
+b_e6407ff08f25     4                0.943472                0.936860          -0.006612
+验证宏F1平均差（13减16）=-0.00113114；五折差值样本标准差=0.00365686。
+去掉 EquivDiameter、Solidity、ShapeFactor3，模型参数和折号保持一致。
+派生量虽可由保留列计算，在线性打分中仍可能提供有用表达；仅从实测差值描述影响，不据此改动测试模型。
+
+6. LR 最大的单向错分
+true_class predicted_class  count  row_fraction
+  DERMASON            SIRA     53      0.074753
+      SIRA        DERMASON     41      0.077799
+  BARBUNYA            CALI     18      0.067925
+  DERMASON           SEKER     13      0.018336
+     HOROZ            CALI     11      0.029570
+形态重叠可参照F02训练集分布，但相关性和错分方向不构成因果证据。
+没有批次、农场、时间标识，结论限于当前数据条件下七个品种，不能外推跨批次或未知品种。
+
+7. 待 C 交付
+SVM/RF/调优SVM尚未运行；F04、F05、F06等待C交付已拟合管道后统一推断。
+F07、F08、E2网格搜索、E4复杂度分析仍归C。详见 docs/handoff.md。
+
+软件版本与源文件/划分/代码哈希：results/run_metadata.json；实际依赖：requirements.txt。

@@ -1,81 +1,36 @@
-"""Combine model results from saved artifacts without fitting any model."""
-
-from __future__ import annotations
-
-import json
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
-
-from src.config import METRICS_DIR, PPT_FIGURES_DIR, PREDICTIONS_DIR, REPORT_FIGURES_DIR, RESULTS_DIR, TABLES_DIR
-
-
-def main() -> dict:
-    lock = json.loads((RESULTS_DIR / "rf_selection_lock.json").read_text(encoding="utf-8"))
-    selected_key = lock["selected_model_key"]
-    a = pd.read_csv(METRICS_DIR / "linear_metrics.csv")
-    b = pd.read_csv(METRICS_DIR / "rf_metrics.csv")
-    a = a[a.model_key != "numpy_ridge_gd"].copy()
-    b_selected = b[b.model_key == selected_key].copy()
-
-    validation = pd.concat(
-        [a[a.split == "validation"], b[b.split == "validation"]], ignore_index=True
-    )
-    if b.loc[b[b.split == "validation"].rmse.idxmin(), "model_key"] != selected_key:
-        raise ValueError("RF lock is inconsistent with the RF validation ranking")
-    overall_key = validation.loc[validation.rmse.idxmin(), "model_key"]
-    validation["selected_overall_by_validation"] = validation.model_key.eq(overall_key)
-    validation.to_csv(TABLES_DIR / "table_13_all_validation_metrics.csv", index=False, encoding="utf-8")
-
-    final = pd.concat(
-        [a[a.split == "test"], b_selected[b_selected.split == "test"]], ignore_index=True
-    )
-    final["selected_overall_by_validation"] = final.model_key.eq(overall_key)
-    final.to_csv(TABLES_DIR / "final_metrics.csv", index=False, encoding="utf-8")
-
-    a_ablation = pd.read_csv(METRICS_DIR / "feature_engineering_ablation.csv")
-    a_ablation = a_ablation[a_ablation.split == "validation"]
-    b_ablation = pd.read_csv(TABLES_DIR / "table_10_rf_feature_ablation.csv")
-    b_ablation["delta_mae"] = b_ablation.ratio_mae - b_ablation.raw_mae
-    b_ablation["delta_r2"] = b_ablation.ratio_r2 - b_ablation.raw_r2
-    combined = pd.concat([a_ablation, b_ablation], ignore_index=True)
-    combined.to_csv(TABLES_DIR / "table_14_all_feature_ablation.csv", index=False, encoding="utf-8")
-
-    predictions = pd.read_csv(PREDICTIONS_DIR / f"{selected_key}_test.csv")
-    predictions["price_band"] = pd.cut(
-        predictions.y_true,
-        bins=[-np.inf, 1.5, 3.0, 4.99, np.inf],
-        labels=["<1.5", "1.5-3.0", "3.0-4.99", ">=4.99 (capped)"],
-        right=False,
-    )
-    error_rows = []
-    for band, group in predictions.groupby("price_band", observed=True):
-        error_rows.append({
-            "price_band": str(band), "n_samples": len(group),
-            "mae": np.abs(group.residual).mean(),
-            "rmse": np.sqrt(np.square(group.residual).mean()),
-            "mean_bias": (group.y_pred - group.y_true).mean(),
-        })
-    pd.DataFrame(error_rows).to_csv(
-        TABLES_DIR / "table_15_rf_test_error_by_price_band.csv", index=False, encoding="utf-8"
-    )
-
-    plot = validation.copy()
-    plot["label"] = plot.model_key.str.replace("_", " ")
-    plot = plot.sort_values("rmse", ascending=False)
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-    ax.barh(plot.label, plot.rmse, color=["#D98250" if key == overall_key else "#648BBC" for key in plot.model_key])
-    ax.set(xlabel="Validation RMSE (100,000 USD)", title="All model candidates on the same validation split")
-    ax.grid(axis="x", alpha=0.2)
-    fig.tight_layout()
-    for directory, dpi in ((REPORT_FIGURES_DIR, 300), (PPT_FIGURES_DIR, 220)):
-        fig.savefig(directory / "21_all_model_validation_comparison.png", dpi=dpi, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    return {"selected_model_key": overall_key, "validation_rmse": float(validation.rmse.min())}
+from .config import ROOT, read_json
 
 
-if __name__ == "__main__":
-    main()
+def write_findings():
+    scores = pd.read_csv(ROOT / 'results/metrics/b_test_metrics.csv').set_index('model_id')
+    ab = pd.read_csv(ROOT / 'results/metrics/ablation_folds.csv')
+    cv = pd.read_csv(ROOT / 'results/metrics/cv_summary.csv')
+    counts = pd.read_csv(ROOT / 'data/processed/class_counts.csv')
+    confusion = pd.read_csv(ROOT / 'results/metrics/b_confusion.csv')
+    lr = confusion[(confusion.model_id == 'lr') & (confusion.true_class != confusion.predicted_class)].nlargest(5, 'count')
+    per_class = pd.read_csv(ROOT / 'results/metrics/b_per_class.csv')
+    meta = read_json(ROOT / 'results/run_metadata.json')
+    lines = ['B 同学实验实测记录', '=' * 36, f'run_id: {meta["run_id"]}',
+             '所有数值由运行结果生成；独立测试仅评价预先冻结的 Dummy/LR。',
+             '数据：原表13611行，移除68条完全重复记录，保留13543行；训练10834，测试2709。',
+             'row_id 为 Excel 原始行号，表头为第1行；fold=0..4是训练侧验证折，测试fold=-1。',
+             '缩放在每折训练侧拟合；不删除异常值、不做类别加权；所有模型复用同一划分。', '',
+             '数据来源：Murat Koklu、Ilker Ali Ozkan，UCI Dry Bean，2020。',
+             'DOI: https://doi.org/10.24432/C50S4B',
+             '许可 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/',
+             '本项目改动：精确去重、分层划分、训练侧统计与建模；原始XLSX保留不改。', '',
+             '1. 类别计数', counts.to_string(index=False), '', '2. 五折交叉验证', cv.to_string(index=False),
+             'std 为 pandas 样本标准差（ddof=1），不是独立测试置信区间。', '', '3. 独立测试总体指标',
+             scores.to_string(), '', '4. 逐类指标', per_class.to_string(index=False), '', '5. E5 派生特征消融',
+             ab.to_string(index=False),
+             f'验证宏F1平均差（13减16）={ab.delta_13_minus_16.mean():+.8f}；五折差值样本标准差={ab.delta_13_minus_16.std():.8f}。',
+             '去掉 EquivDiameter、Solidity、ShapeFactor3，模型参数和折号保持一致。',
+             '派生量虽可由保留列计算，在线性打分中仍可能提供有用表达；仅从实测差值描述影响，不据此改动测试模型。', '',
+             '6. LR 最大的单向错分', lr[['true_class','predicted_class','count','row_fraction']].to_string(index=False),
+             '形态重叠可参照F02训练集分布，但相关性和错分方向不构成因果证据。',
+             '没有批次、农场、时间标识，结论限于当前数据条件下七个品种，不能外推跨批次或未知品种。', '',
+             '7. 待 C 交付', 'SVM/RF/调优SVM尚未运行；F04、F05、F06等待C交付已拟合管道后统一推断。',
+             'F07、F08、E2网格搜索、E4复杂度分析仍归C。详见 docs/handoff.md。', '',
+             '软件版本与源文件/划分/代码哈希：results/run_metadata.json；实际依赖：requirements.txt。']
+    (ROOT / 'docs/results_analysis.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
