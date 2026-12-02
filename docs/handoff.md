@@ -4,7 +4,7 @@
 
 B 的数据审计、冻结名单和评价接口已用于本次对比。`python main.py train-c --c-dir ./results/c_training` 生成默认 SVM、RF、调优 SVM 管道及九组网格和逐折记录。接入该目录后生成五配置实测表及 F04–F06。
 
-`docs/results_analysis.txt` 含实测总体分数、LR 主要错分方向和调优前后配对结果。F07 可取五配置总表中的两行 SVM 指标，F08 可取网格中固定 gamma=0.1 的三行。
+`docs/results_analysis.txt` 含实测总体分数、LR 主要错分方向和调优前后配对结果。`python plot_svm.py` 从测试总表生成 F07，从网格中固定 gamma=0.1 的三行生成 F08，同时写出源 CSV。
 
 ## C 必须复用的输入
 

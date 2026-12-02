@@ -10,6 +10,8 @@
 | F04 | `results/figures/F04_models.png` | 相同2709测试行，四基础模型；`results/figure_data/F04_models.csv` | `python main.py integrate-c --c-dir ./results/c_training` | Accuracy 与宏 F1 并列对照，纵轴 0 至 1 |
 | F05 | `results/figures/F05_confusion.png` | 相同2709测试行，五配置；`results/figure_data/F05_confusion.csv` | 同上 | 行真实、列预测，格中计数、颜色为行占比，统一色标 0 至 1 |
 | F06 | `results/figures/F06_pairs.png` | 固定35测试粒，五配置；`results/figure_data/F06_pairs.csv` | 同上 | 每类固定抽 5 粒，展示真值与预测，黑框表示错分 |
+| F07 | `results/figures/F07_tuning.png` | 同一批 2709 个测试样本；`results/figure_data/F07_tuning.csv` | `python plot_svm.py` | 按四项指标比较默认与调优 SVM，标注调优减默认 |
+| F08 | `results/figures/F08_complexity.png` | 固定 gamma=0.1 的三组训练侧记录；`results/figure_data/F08_complexity.csv` | 同上 | C 使用对数坐标，误差线表示五折宏 F1 样本标准差 |
 | F09 | `results/figures/F09_ablation.png` | 训练内五折；`results/figure_data/F09_ablation.csv` | `python main.py figures` | LR保留16列与移除3个派生列的逐折宏F1，标注13减16的有符号差值 |
 
 F06缩写：BAR=BARBUNYA，BOM=BOMBAY，CAL=CALI，DER=DERMASON，HOR=HOROZ，SEK=SEKER，SIR=SIRA。

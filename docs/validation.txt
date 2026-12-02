@@ -9,6 +9,7 @@ run_id：b_f184acbd4161
   python main.py train-c --c-dir ./results/c_training
   python main.py evaluate
   python main.py integrate-c --c-dir ./results/c_training
+  python plot_svm.py
   python main.py report
 
 训练和评价核对：
@@ -18,6 +19,7 @@ run_id：b_f184acbd4161
   - 从 13,545 条测试预测重算五配置的总体指标、每类指标及混淆计数，均与导出表一致。
   - F04 使用四个基础模型，F05 使用全部五个模型。F06 使用预先固定的 35 个行号，每类 5 粒。
   - F04、F05、F06 均为 300 dpi PNG，源 CSV 与对应测试表核对通过，已查看图例及标签。
+  - F07 从同批次测试总表复算四项前后差值。F08 从固定 gamma=0.1 的网格记录复算训练与验证的五折均值和样本标准差。两图及源 CSV 核对通过，PNG 为 300 dpi。
 
 自动检查：
   python -m unittest discover -s tests -v

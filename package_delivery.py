@@ -11,7 +11,7 @@ def main():
     roots = ['src', 'configs', 'data', 'results', 'docs', 'tests']
     files = [p for folder in roots for p in (ROOT / folder).rglob('*')
              if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc']
-    files += [ROOT / f for f in ['main.py', 'README.md', 'requirements.txt',
+    files += [ROOT / f for f in ['main.py', 'plot_svm.py', 'README.md', 'requirements.txt',
                                  'index.md', 'package_delivery.py', '机器学习课程项目方案.docx']]
     inventory = ROOT / 'docs/artifact_manifest.csv'
     files = sorted(set(files) - {inventory})

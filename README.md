@@ -15,6 +15,7 @@ $beanPython = '.\.venv\Scripts\python.exe'
 & $beanPython main.py train-c --c-dir ./results/c_training
 & $beanPython main.py evaluate
 & $beanPython main.py integrate-c --c-dir ./results/c_training
+& $beanPython plot_svm.py
 & $beanPython main.py report
 & $beanPython -m unittest discover -s tests -v
 ```
@@ -49,7 +50,7 @@ python main.py prepare
 | `src/evaluate.py` | 固定七类顺序，Accuracy、宏P/R/F1、micro-F1、每类TP/FP/FN与支持数、两种混淆矩阵 |
 | `results/metrics/`、`results/predictions/` | B 五折与 OOF、消融、五配置独立测试预测、总体及逐类指标、混淆计数 |
 | `results/models/`、`results/c_training/` | 五个完整拟合管道、C 的逐折表、九组网格逐折分数、最佳参数及模型清单 |
-| `results/figures/`、`results/figure_data/` | F01–F06、F09 的 PNG 及源 CSV |
+| `results/figures/`、`results/figure_data/` | F01–F09 的 PNG 及源 CSV |
 | `docs/results_analysis.txt` | 根据实测自动生成的数值、错分方向与结论限制 |
 | `docs/handoff.md`、`index.md` | C/D 交接合同、图注、文件索引 |
 | `results/run_metadata.json` | run_id、软件/CPU/并行度、原始/名单/代码哈希 |
