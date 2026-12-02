@@ -1,6 +1,6 @@
 {
   "owner": "B",
-  "runtime_config_source": "src/config.py and src/models.py; this file documents the frozen proposal",
+  "runtime_config_source": "src/config.py and src/models.py for B, c below for src/tune.py",
   "seed": 42,
   "test_size": 0.2,
   "cv": {"n_splits": 5, "shuffle": true, "random_state": 42, "train_order": "row_id ascending", "fold_index": "0..4; test=-1"},
@@ -9,7 +9,7 @@
   "ablation_drop": ["EquivDiameter", "Solidity", "ShapeFactor3"],
   "dummy": {"strategy": "most_frequent"},
   "lr": {"C": 1.0, "solver": "lbfgs", "penalty": "l2", "max_iter": 2000, "class_weight": null},
-  "C_handoff_only_not_executed": {
+  "c": {
     "svm": {"kernel": "rbf", "C": 1, "gamma": "scale", "probability": false, "class_weight": null},
     "rf": {"n_estimators": 200, "max_features": "sqrt", "max_depth": null, "min_samples_leaf": 1, "random_state": 42, "class_weight": null},
     "grid": {"clf__C": [0.1, 1, 10], "clf__gamma": ["scale", 0.01, 0.1]},

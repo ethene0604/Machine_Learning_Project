@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-11-06T14:28:22.464157+08:00",
+  "python": null,
+  "platform": null,
+  "packages": null,
+  "dataset_path": null,
+  "dataset_sha256": "dataset",
+  "split": {
+    "counts": {
+      "train": 2
+    }
+  },
+  "selection_rule": "minimum validation RMSE; test results are not used for selection",
+  "linear_selection": null,
+  "ridge_extension": null,
+  "numpy_ridge": null,
+  "forest_selection": {
+    "selected_model_key": "rf_raw"
+  },
+  "forest_test_metrics": null,
+  "overall_selection": {
+    "selected_model_key": "rf_raw",
+    "validation_rmse": 0.5
+  },
+  "elapsed_seconds": 0.15394870000000083
+}

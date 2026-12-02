@@ -28,7 +28,7 @@
     "SEKER",
     "SIRA"
   ],
-  "sklearn_version": "1.9.0",
+  "sklearn_version": "1.8.0",
   "test_used_for_selection": false,
   "models": {
     "svm": {

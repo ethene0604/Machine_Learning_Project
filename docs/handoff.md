@@ -2,9 +2,9 @@
 
 ## 范围和当前状态
 
-B 已完成数据读取/审计、精确去重、名单和五折冻结、Dummy/LR、统一指标、F01–F03、E5/F09。`docs/results_analysis.txt` 是可供D使用的实测文字，包含每类指标和主要错分方向。
+B 的数据审计、冻结名单和评价接口已用于本次对比。`python main.py train-c --c-dir ./results/c_training` 生成默认 SVM、RF、调优 SVM 管道及九组网格和逐折记录。接入该目录后生成五配置实测表及 F04–F06。
 
-**C 的模型尚未训练，本次没有做 C 的实验。F04、F05、F06 的代码已完成，正式图像及全模型表等待 C 交付后生成。** F07、F08、E2九格搜索和E4复杂度分析归C；D负责最终报告与姓名学号。
+`docs/results_analysis.txt` 含实测总体分数、LR 主要错分方向和调优前后配对结果。F07 可取五配置总表中的两行 SVM 指标，F08 可取网格中固定 gamma=0.1 的三行。
 
 ## C 必须复用的输入
 
@@ -30,11 +30,11 @@ folds = list(frozen_cv(train))
 
 默认SVM：RBF、C=1、gamma='scale'、probability=False；默认RF：200棵、max_features='sqrt'、max_depth=None、min_samples_leaf=1、seed=42；均无类别加权。网格 `{C: [0.1,1,10], gamma: ['scale',0.01,0.1]}`，最多2个并行进程。主指标为固定七类 macro F1，zero_division=0；精确并列先较小C，再scale/0.01/0.1。
 
-**B的测试结果已经形成；C仍须只根据训练内CV选择超参数，不能根据B的测试分数修改候选范围或规则。**
+本次网格范围和规则沿用方案。在训练侧完成选择和重拟合后，统一使用冻结的 2,709 条测试样本评价五个配置。
 
 ## C 交付文件合同
 
-目录建议命名 `delivery_C/`：
+本地实测交付位于 `results/c_training/`，外部交付可沿用 `delivery_C/`：
 
 | 文件 | 要求 |
 | --- | --- |
@@ -43,18 +43,18 @@ folds = list(frozen_cv(train))
 | `rf.joblib` | 16列原尺度的默认森林完整管道，已在全部训练样本上拟合 |
 | `svm_tuned.joblib` | 根据训练五折宏F1选定参数后，已在全部训练样本上拟合 |
 | `cv_folds_c.csv` | SVM/RF逐折训练和验证宏F1、样本数、fit/predict时间；model_id、fold等主键与B一致 |
-| `grid_results.csv` | 9组×5折完整训练/验证分数、均值、标准差、排序、耗时，可反推最优项 |
+| `grid_results.csv` | 9组×5折完整训练/验证分数、均值、标准差、排序及网格平均耗时，可反推最优项 |
 | `best_params.json` | 所选参数、选参依据、并列规则、软件版本与计时并行配置 |
 | F07/F08及源CSV | C的优化前后图和固定gamma=0.1的复杂度图，可在B统一测试结果产生后完成F07 |
 
-前三个joblib和manifest是 `integrate-c` 的必需输入；其余记录仍由C交D，不会由B代做或伪造。manifest校验确认来源合同，不能自动证明C的训练过程，需要C保留CV原始记录。模型应使用相同scikit-learn版本；joblib只能来自可信队友。
+三个 joblib 和 manifest 是 `integrate-c` 的必需输入。其余表提供五折和选参记录。模型训练与加载需使用同一 scikit-learn 版本，joblib 文件须来自可信来源。
 
 文件SHA-256可用 `Get-FileHash ./delivery_C/svm.joblib -Algorithm SHA256`，填入manifest时转换为小写。三个管道的 `feature_names_in_` 必须恰好等于16列顺序；不要在拟合前转为无列名的数组。
 
 ## B 收到 C 后的操作
 
 ```powershell
-python main.py integrate-c --c-dir ./delivery_C
+python main.py integrate-c --c-dir ./results/c_training
 ```
 
 该命令检查原文件/名单/类序/列序/软件版本/模型哈希，先写 `results/c_integration_lock.json` 冻结C交付，再对固定测试集 predict。不会 fit、GridSearch 或用测试分数选择模型。C管道自带已拟合预处理，测试侧只调用transform/predict。
@@ -70,6 +70,7 @@ F04只展示四个基础模型；F05为五配置全测试混淆矩阵（真实�
 - 索引和图注：`index.md`；实测论述：`docs/results_analysis.txt`。
 - 数据核查：`data/processed/audit.json`、`class_counts.csv`、`removed_duplicates.csv`。
 - 实测模型：`results/metrics/cv_folds.csv`、`cv_summary.csv`、`b_test_metrics.csv`、`b_per_class.csv`、`b_confusion.csv`。
+- C 逐折与选参：`results/c_training/cv_folds_c.csv`、`grid_results.csv`、`best_params.json`。五配置的总体表、逐类表、混淆矩阵和预测均位于 `results/metrics/all_*.csv`。
 - E5：`ablation_folds.csv`，差值定义为13列减16列；图F09用同折配对，16列分数复用E1。
 - 所有B测试预测：`results/predictions/`；LR错分及其原始测量值：`lr_error_trace.csv`。
 - 图像英文标签避免中文字体依赖；英文全名/缩写及中文图注见索引。PNG为300dpi；每图配套源CSV。

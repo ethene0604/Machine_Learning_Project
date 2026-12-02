@@ -1,26 +1,25 @@
-# 干豆七分类：B 同学交付
+# 干豆七分类
 
-本工程实现方案中 B 的数据处理、Dummy/LR、统一评价、E5 特征消融及作图接口。没有执行 C 的 SVM、随机森林、网格搜索或调参。原始方案保留不改。
+本工程包含数据审计与冻结划分、Dummy/LR 基线、默认 SVM 和随机森林、SVM 九组参数搜索与五配置统一评价。F04–F06 使用同一批独立测试结果，LR 的 E5 消融使用训练侧五折。
 
 ## 快速复现
 
-在本目录打开终端。实测环境为 Windows、Python 3.14.6、scikit-learn 1.9.0，精确依赖见 `requirements.txt`。方案中的 Python 3.11/scikit-learn 1.5.2 是拟用版本，本次没有声称在该版本运行。推荐使用相同 Python 和锁定依赖复现；跨版本会改变数值与序列化兼容性。
+在本目录打开终端。本次用 Windows、Python 3.14.0 和 scikit-learn 1.8.0 重跑全部模型，精确依赖见 `requirements.txt`。测试行号与五个验证折复用原交付的名单。请使用相同版本复现，跨版本可能改变数值与模型序列化兼容性。
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py all
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+$beanPython = '.\.venv\Scripts\python.exe'
+& $beanPython -m pip install -r requirements.txt
+& $beanPython main.py cv
+& $beanPython main.py freeze
+& $beanPython main.py train-c --c-dir ./results/c_training
+& $beanPython main.py evaluate
+& $beanPython main.py integrate-c --c-dir ./results/c_training
+& $beanPython main.py report
+& $beanPython -m unittest discover -s tests -v
 ```
 
-当前机器也可使用：
-
-```powershell
-& 'C:\ProgramData\anaconda3\python.exe' main.py all
-& 'C:\ProgramData\anaconda3\python.exe' -m unittest discover -s tests -v
-```
-
-完整实测文件已包含在交付中，不需要联网才能复跑。执行顺序是 `prepare → cv → freeze → evaluate → figures → report`；也可将 `all` 换成任一阶段。`all` 只训练 Dummy、16 列 LR、13 列 LR；后者仅用于训练内消融，不增加独立测试配置。收敛警告会中止运行，不会被静默忽略。
+仓库已包含原始工作簿和冻结名单，依赖就绪后可离线重跑。`main.py all` 仍是 B 的复跑入口，执行 `prepare → cv → freeze → evaluate → figures → report`。完整对比按上方顺序运行，先完成选参和模型拟合，再进行测试。`train-c` 按已保存的五折运行，网格和随机森林均串行，BLAS/OpenMP 限为单线程。
 
 ## 数据与划分
 
@@ -46,16 +45,16 @@ python main.py prepare
 | 位置 | 内容 |
 | --- | --- |
 | `src/data.py`、`src/preprocess.py` | 质检、冲突组隔离、精确去重、冻结划分、折内转换 |
-| `src/models.py`、`src/experiment.py` | Dummy/LR、15次CV拟合、2次全训练重拟合、冻结与C模型接入 |
+| `src/models.py`、`src/experiment.py`、`src/tune.py` | Dummy/LR 实验、默认 SVM/RF 五折与重拟合、SVM 网格、模型冻结与接入 |
 | `src/evaluate.py` | 固定七类顺序，Accuracy、宏P/R/F1、micro-F1、每类TP/FP/FN与支持数、两种混淆矩阵 |
-| `results/metrics/`、`results/predictions/` | 五折记录、完整OOF、独立测试预测、消融配对、每类计数、错分原值 |
-| `results/models/` | Dummy/LR 的完整拟合管道，可直接 predict 原始16列 |
-| `results/figures/`、`results/figure_data/` | F01、F02、F03、F09真实PNG及作图源CSV；F04–F06待C |
+| `results/metrics/`、`results/predictions/` | B 五折与 OOF、消融、五配置独立测试预测、总体及逐类指标、混淆计数 |
+| `results/models/`、`results/c_training/` | 五个完整拟合管道、C 的逐折表、九组网格逐折分数、最佳参数及模型清单 |
+| `results/figures/`、`results/figure_data/` | F01–F06、F09 的 PNG 及源 CSV |
 | `docs/results_analysis.txt` | 根据实测自动生成的数值、错分方向与结论限制 |
-| `docs/handoff.md`、`index.md` | C/D交接合同、待办、图注、文件索引 |
+| `docs/handoff.md`、`index.md` | C/D 交接合同、图注、文件索引 |
 | `results/run_metadata.json` | run_id、软件/CPU/并行度、原始/名单/代码哈希 |
 
-CV 的 std 统一为样本标准差（ddof=1），不作独立测试置信区间。fit_seconds 只计 fit 墙钟时间，predict 单独计时，均不含文件读写；串行拟合，BLAS/OpenMP限1线程。代码无Git仓库时以内容 SHA-256 标记代码版本。
+CV 得分的标准差为样本标准差（ddof=1）。基线的 `fit_seconds` 计 Pipeline 拟合墙钟时间，`predict_seconds` 计训练折和验证折的两次预测。网格的 `mean_score_time` 使用 scikit-learn 的验证折预测及评分时间。默认 SVM 同时在基线与网格中运行，基线逐折时间与网格分数分别保留。
 
 ## 接入 C
 

@@ -102,11 +102,12 @@ def make_combined_figures():
     source(base, 'F04_models.csv')
     fig, ax = plt.subplots(figsize=(8, 5), layout='constrained')
     x = np.arange(4)
-    for offset, key, hatch in [(-.2, 'accuracy', '//'), (.2, 'macro_f1', '..')]:
-        bars = ax.bar(x + offset, base[key], width=.38, label=key, hatch=hatch, alpha=.85)
-        ax.bar_label(bars, fmt='%.3f', fontsize=9, padding=3)
+    for offset, key, label, hatch in [(-.2, 'accuracy', 'Accuracy', '//'),
+                                      (.2, 'macro_f1', 'Macro F1', '..')]:
+        bars = ax.bar(x + offset, base[key], width=.38, label=label, hatch=hatch, alpha=.85)
+        ax.bar_label(bars, fmt='%.4f', fontsize=9, padding=3)
     ax.set(xticks=x, xticklabels=base.model_id, ylim=(0, 1), ylabel='Test score', title='F04  Baseline models, same 2,709 test beans')
-    ax.legend(frameon=False, loc='lower right')
+    fig.legend(frameon=False, loc='outside lower center', ncols=2)
     finish(fig, 'F04_models.png')
 
     matrix = pd.read_csv(ROOT / 'results/metrics/all_confusion.csv')

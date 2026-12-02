@@ -188,7 +188,11 @@ def integrate_c(directory):
     for key in ['raw_sha256', 'split_sha256', 'features', 'classes']:
         if manifest[key] != lock[key]:
             raise ValueError('C manifest mismatch: ' + key)
-    if manifest['sklearn_version'] != lock['software']['scikit-learn']:
+    if manifest.get('run_id', lock['run_id']) != lock['run_id']:
+        raise ValueError('C manifest does not match the frozen run.')
+    if manifest['sklearn_version'] != lock['software']['scikit-learn'] or (
+        manifest['sklearn_version'] != importlib.metadata.version('scikit-learn')
+    ):
         raise ValueError('C pipelines require the same scikit-learn version.')
     if manifest.get('test_used_for_selection') is not False:
         raise ValueError('C must confirm test was not used for selection.')
