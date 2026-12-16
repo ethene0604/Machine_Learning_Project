@@ -1,0 +1,20 @@
+test_all_cv_refits_in_fold_space (test_c_tasks.CTasks.test_all_cv_refits_in_fold_space) ... ok
+test_e3_pairing_deltas_and_cross (test_c_tasks.CTasks.test_e3_pairing_deltas_and_cross) ... ok
+test_e4_summary_and_c_figures (test_c_tasks.CTasks.test_e4_summary_and_c_figures) ... ok
+test_e4_twenty_refits_and_alignment (test_c_tasks.CTasks.test_e4_twenty_refits_and_alignment) ... ok
+test_gmm_final_refit_and_posterior (test_c_tasks.CTasks.test_gmm_final_refit_and_posterior) ... ok
+test_plan_parameters (test_c_tasks.CTasks.test_plan_parameters) ... ok
+test_selection_invalid_folds_and_ties (test_c_tasks.CTasks.test_selection_invalid_folds_and_ties) ... ok
+test_cv_selection (test_delivery.Delivery.test_cv_selection) ... ok
+test_degenerate_scores_and_empty_profile (test_delivery.Delivery.test_degenerate_scores_and_empty_profile) ... ok
+test_figures (test_delivery.Delivery.test_figures) ... ok
+test_final_models_metrics_and_profiles (test_delivery.Delivery.test_final_models_metrics_and_profiles) ... ok
+test_fold_pca_and_pairing (test_delivery.Delivery.test_fold_pca_and_pairing) ... ok
+test_raw_and_split (test_delivery.Delivery.test_raw_and_split) ... ok
+test_reject_bad_input (test_delivery.Delivery.test_reject_bad_input) ... ok
+test_six_dimensions_only (test_delivery.Delivery.test_six_dimensions_only) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.238s
+
+OK

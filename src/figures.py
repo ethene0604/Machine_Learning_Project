@@ -1,4 +1,9 @@
 """Black-and-white report figures generated only from saved source tables."""
+import os
+from pathlib import Path
+
+os.environ.setdefault("MPLCONFIGDIR", str(Path(__file__).resolve().parents[1] / ".cache/matplotlib"))
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -116,6 +121,58 @@ def pca_pairs():
     save(fig, "F08_pca")
 
 
+def k_curve():
+    table = read_csv(METRICS / "cv_summary.csv")
+    table = table[table.model.str.startswith("km")].sort_values("k")
+    fig, ax = canvas(1, 1, (6.8, 3.7))
+    ax.errorbar(table.k, table.S_mean, yerr=table.S_std, color=INK, marker="o",
+                capsize=5, label="5-fold mean ± population SD")
+    valid = table[np.isfinite(table.S_mean)]
+    if len(valid):
+        best = valid.sort_values(["S_mean", "k"], ascending=[False, True]).iloc[0]
+        ax.scatter([best.k], [best.S_mean], marker="s", facecolors="white",
+                   edgecolors=INK, s=100, zorder=4, label=f"Selected k = {int(best.k)}")
+    ax.set(xticks=table.k, xlabel="Number of clusters k", ylabel="Validation silhouette in 6D")
+    ax.grid(axis="y", color=".9")
+    ax.legend(frameon=False)
+    save(fig, "F05_k")
+
+
+def delta_pairs():
+    table = read_csv(METRICS / "e3.csv")
+    fig, axes = canvas(1, 3, (10, 3.5))
+    titles = {"S": "Silhouette  ↑", "CH": "Calinski–Harabasz  ↑", "DB": "Davies–Bouldin  ↓"}
+    for ax, row in zip(axes, table.itertuples()):
+        ax.plot([0, 1], [row.before, row.after], color=".5", lw=1.3)
+        ax.scatter([0], [row.before], color=INK, s=45, zorder=3)
+        ax.scatter([1], [row.after], facecolors="white", edgecolors=INK, marker="s", s=45, zorder=3)
+        for i, value in enumerate([row.before, row.after]):
+            ax.annotate(f"{value:.4f}", (i, value), xytext=(0, 9),
+                        textcoords="offset points", ha="center")
+        ax.set(xticks=[0, 1], xticklabels=["km3 (k=3)", f"km_best (k={row.after_k})"],
+               title=f"{titles[row.metric]}\nΔ (after − before) = {row.delta:+.4f}")
+        ax.margins(x=.30, y=.40)
+        ax.grid(axis="y", color=".9")
+    save(fig, "F06_delta")
+
+
+def init_pairs():
+    table = read_csv(METRICS / "e4.csv")
+    fig, ax = canvas(1, 1, (7.5, 4))
+    for seed, group in table.groupby("seed"):
+        pair = group.set_index("n_init")
+        ax.plot([seed - .08, seed + .08], pair.loc[[1, 20], "ARI_reference"], color=".65", lw=1)
+    for n_init, offset, marker, face in [(1, -.08, "o", INK), (20, .08, "s", "white")]:
+        group = table[table.n_init == n_init]
+        ax.scatter(group.seed + offset, group.ARI_reference, marker=marker, s=49,
+                   facecolors=face, edgecolors=INK, label=f"n_init = {n_init}", zorder=3)
+    ax.set(xticks=range(10), xlabel="Random seed (paired points offset ±0.08)",
+           ylabel="ARI relative to seed 42 / n_init 20", xlim=(-.5, 9.5))
+    ax.grid(axis="y", color=".9")
+    ax.legend(frameon=False, loc="lower left")
+    save(fig, "F07_init")
+
+
 def render():
     plt.rcParams.update({"font.size": 9, "axes.spines.top": False,
                          "axes.spines.right": False, "axes.titlepad": 11,
@@ -125,4 +182,7 @@ def render():
     clusters(scores)
     metrics(scores)
     heatmap()
+    k_curve()
+    delta_pairs()
+    init_pairs()
     pca_pairs()

@@ -8,6 +8,7 @@ for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "LOKY_
 from src.data import CFG, prepare
 from src.final import final
 from src.search import cv, extras, select
+from src.analysis import comparison, stability
 
 
 def figures():
@@ -16,6 +17,7 @@ def figures():
 
 
 STAGES = {step.__name__: step for step in (prepare, cv, select, extras, final, figures)}
+STAGES.update({"stability": stability, "comparison": comparison})
 
 
 if __name__ == "__main__":
@@ -23,6 +25,6 @@ if __name__ == "__main__":
     parser.add_argument("stage", choices=[*STAGES, "all"])
     stage = parser.parse_args().stage
     for name, step in STAGES.items():
-        if stage in (name, "all"):
+        if stage == name or (stage == "all" and name not in ("stability", "comparison")):
             print(CFG["run_id"], name, flush=True)
             step()

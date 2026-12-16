@@ -1,4 +1,4 @@
-"""Shared fold evaluation and reference k selection for integration."""
+"""Shared fold evaluation, training-only k selection, and paired extensions."""
 import warnings
 
 import numpy as np
@@ -92,3 +92,5 @@ def extras():
     write_csv(METRICS / "e5.csv", pd.DataFrame(rows))
     write_csv(METRICS / "e5_predictions.csv", pd.concat(assignments))
     write_csv(METRICS / "e5_axes.csv", pd.concat(axes))
+    from .analysis import stability
+    stability()

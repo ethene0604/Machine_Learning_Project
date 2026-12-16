@@ -1,0 +1,4 @@
+run_id,metric,before_model,after_model,before_k,after_k,n,before,after,delta,preferred_direction,same_parameters
+wholesale-292-v1,S,km3,km_best,3,2,88,0.25850084174428517,0.2842712555361087,0.025770413791823543,higher,False
+wholesale-292-v1,CH,km3,km_best,3,2,88,30.881445394989715,36.018595411143416,5.137150016153701,higher,False
+wholesale-292-v1,DB,km3,km_best,3,2,88,1.2434195981570269,1.320987014050701,0.07756741589367411,lower,False

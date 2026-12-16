@@ -51,3 +51,5 @@ def final():
     for ref in ("gmm3", "km_best"):
         cross = pd.crosstab(coords.km3, coords[ref])
         write_csv(METRICS / f"km3_vs_{ref}.csv", cross.add_prefix(ref + "_").reset_index())
+    from .analysis import comparison
+    comparison()

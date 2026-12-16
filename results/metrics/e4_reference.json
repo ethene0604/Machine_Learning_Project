@@ -1,0 +1,20 @@
+{
+  "run_id": "wholesale-292-v1",
+  "model": "km3_reference",
+  "k": 3,
+  "n_train": 352,
+  "iterations": 8,
+  "inertia": 1241.4127255287967,
+  "converged": null,
+  "warning": "",
+  "absent": "",
+  "n": 352,
+  "q": 3,
+  "S": 0.25644746565880056,
+  "CH": 122.37467545736114,
+  "DB": 1.3586150374416075,
+  "reason": "",
+  "ARI_reference": 1.0,
+  "seed": 42,
+  "n_init": 20
+}

@@ -1,0 +1,12 @@
+{
+  "run_id": "wholesale-292-v1",
+  "stability": {
+    "k": 3,
+    "baseline_seed": 42,
+    "baseline_n_init": 20,
+    "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "n_init": [1, 20],
+    "std_ddof": 0,
+    "population": "352 training customers only"
+  }
+}

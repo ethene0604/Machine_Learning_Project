@@ -18,6 +18,6 @@ def kmeans(k=3, *, pca=False, seed=CFG["seed"], n_init=None):
 
 
 def gmm3():
-    """Reference configuration for integrating the three-model report."""
+    """Plan's fixed full-covariance GMM, independently verified by C."""
     model = GaussianMixture(random_state=CFG["seed"], **CFG["gmm3"])
     return Pipeline([("pre", preprocess()), ("model", model)])
