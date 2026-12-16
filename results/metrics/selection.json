@@ -1,0 +1,7 @@
+{
+  "run_id": "wholesale-292-v1",
+  "k": 2,
+  "same_as_km3": false,
+  "rule": "Five valid folds, largest unrounded mean S, smaller k on ties",
+  "status": "selected"
+}

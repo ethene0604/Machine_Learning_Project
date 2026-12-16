@@ -1,0 +1,15 @@
+{
+  "run_id": "wholesale-292-v1",
+  "raw_sha256": "c3d018c643565b85cee733c4a2ac76dd76e080e857cb23f0ccfcc2e15a6c17ef",
+  "seed": 42,
+  "test_size": 0.2,
+  "folds": 5,
+  "candidates": [2, 3, 4, 5, 6],
+  "kmeans": {
+    "init": "k-means++", "n_init": 20, "max_iter": 300, "algorithm": "lloyd", "tol": 0.0001
+  },
+  "gmm3": {
+    "n_components": 3, "covariance_type": "full", "n_init": 5, "max_iter": 300,
+    "reg_covar": 0.000001, "tol": 0.001, "init_params": "kmeans"
+  }
+}
